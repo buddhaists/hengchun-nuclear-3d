@@ -1,0 +1,68 @@
+// 廠區外的恆春半島地景：恆春古城、南灣、後壁湖、機場、防護站、枋寮、能源示範區、最終處置概念模型
+import * as T from '../../vendor/three.bundle.js';
+import { M, Batch, Flow, box, cyl, mesh, sign, lamp, canvasTex, nightMats } from './kit.js';
+import { height } from './geo.js';
+import { makeTurbine } from './plant.js';
+import { build } from './vehicles.js';
+
+export function buildRegion(ctx) {
+  const root = new T.Group(), upd = [], pick = ctx.pick, H = height; let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const zone = (x, z, id, y = H(x, z)) => { const g = new T.Group(); g.position.set(x, y, z); root.add(g); if (id) pick(g, { type: 'poi', id }); return [g, new Batch(g)]; };
+  const put = (o, x, y, z, ry = 0, p = root) => { o.position.set(x, y, z); o.rotation.y = ry; p.add(o); return o; };
+  const house = (b, x, z, w, d, fl, ry, m, r) => { const h = fl * 3; b.box(m, w, h, d, x, 0, z, ry); r ? b.gable(r, w + .8, 1.8, d + .8, x, h, z, ry) : b.box(M.concreteDark, w + .3, .5, d + .3, x, h, z, ry); if (!r && fl > 2) b.cyl(M.steel, .7, .7, 1.4, x + w * .2, h + .5, z, 12); };
+
+  // ── 恆春古城 ──
+  { const [g, b] = zone(-10, -216, 'hengchun'); const walls = [M.town, M.town2, M.town3];
+    for (let i = -4; i <= 4; i++) for (let j = -3; j <= 3; j++) { if (Math.abs(i) < 1 || (i === -1 && j === 0)) continue; const x = i * 8.6 + (rnd() - .5) * 2, z = j * 8.4 + (rnd() - .5) * 2; if (Math.hypot(x, z) > 36) continue; house(b, x, z, 4.6 + rnd() * 2, 4.6 + rnd() * 2, 1 + Math.floor(rnd() * 3.4), 0, walls[Math.floor(rnd() * 3)], rnd() < .3 ? (rnd() < .5 ? M.roof : M.roofBlue) : null); }
+    for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2; if (Math.abs(Math.sin(a)) < .15 && Math.cos(a) > 0 || Math.abs(Math.sin(a)) < .15 && Math.cos(a) < 0) continue; if (i % 9 === 4) continue; b.box(M.brick, 6.3, 3.2, 1.6, Math.sin(a) * 39, -.4, Math.cos(a) * 37, a); }
+    const gate = (z) => { b.box(M.brick, 4, 6, 4, -4.4, 0, z); b.box(M.brick, 4, 6, 4, 4.4, 0, z); b.box(M.brick, 12.8, 2, 4, 0, 5.4, z); for (let i = 0; i < 6; i++) b.box(M.brick, 1.1, .9, 4, -5.6 + i * 2.25, 7.4, z); b.box(M.red, 6, 2, 2.6, 0, 7.4, z); b.gable(M.roof, 5, 2, 8, 0, 9.4, z, Math.PI / 2); }; gate(37); gate(-37); b.flush(); put(sign('恆春古城', { w: 11, h: 3, sub: '南門方向' }), 13, 0, 42, 0, g); }
+
+  // ── 南灣沙灘 ──
+  const beach = []; { const g = new T.Group(); root.add(g); const b = new Batch(g), cols = ['#e2622a', '#f2b61b', '#1f8fb8', '#e5e3da', '#c93a5a'].map(c => new T.MeshStandardMaterial({ color: c, roughness: .8, side: T.DoubleSide, flatShading: true }));
+    for (let i = 0; i < 26; i++) { const x = 112 + (i % 13) * 7.4 + rnd() * 2, z = (i < 13 ? 29 : 35) + Math.max(0, x - 180) * .16 + rnd() * 1.5, y = H(x, z); if (y < .7) continue; beach.push([x, z]); b.cyl(M.steel, .07, .07, 3.2, x, y, z, 6, .07); b.add(new T.ConeGeometry(2, .9, 10, 1, true), cols[i % 5], x, y + 3.3, z + .2, i, .07); b.box(cols[(i + 2) % 5], .9, .08, 2.2, x + 1.7, y + .1, z + .4, .2); }
+    for (let i = 0; i < 9; i++) { const x = 104 + i * 11, z = -7 - Math.max(0, 4 - i) * 5.4 + Math.max(0, i - 4) * 1.6, y = H(x, z); b.box([M.town, M.town2, M.town3][i % 3], 8, 3 * (1 + (i * 5) % 3), 7, x, y, z); b.box([M.roofBlue, M.orange, M.green][i % 3], 8.2, .8, 8.4, x, y + 2.6, z); }
+    { const x = 158, z = 37, y = H(158, 37); for (const [a, c] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) b.box(M.wood, .25, 5, .25, x + a, y - .5, z + c); b.box(M.wood, 2.8, .25, 2.8, x, y + 4, z); b.box(M.white, 2.4, 1.8, .2, x, y + 4.2, z - 1.2); b.gable(M.red, 3.4, 1.2, 3.4, x, y + 6.8, z); for (const [a, c] of [[-1.1, -1.1], [1.1, -1.1], [-1.1, 1.1], [1.1, 1.1]]) b.box(M.wood, .15, 2.8, .15, x + a, y + 4.1, z + c); }
+    for (let i = 0; i < 16; i++) { const x = 126 + i * 5; b.add(new T.SphereGeometry(.5, 10, 8), i % 2 ? M.orange : M.white, x, .3, 66 + Math.sin(i * .5) * 2); } b.flush(); put(sign('南灣', { w: 9, h: 3.2, sub: 'Nanwan Beach' }), 172, H(172, 25), 25, 0, g); const hit = new T.Mesh(new T.BoxGeometry(110, 3, 22), new T.MeshBasicMaterial({ visible: false })); hit.position.set(165, 2, 34); g.add(hit); pick(hit, { type: 'poi', id: 'nanwan' }); }
+
+  // ── 大光社區（居民掩蔽演練）──
+  { const [g, b] = zone(-108, 102, 'daguang'); for (let i = 0; i < 9; i++) house(b, -16 + (i % 5) * 8, -6 + Math.floor(i / 5) * 11, 5.4, 5.4, 1 + (i % 2), 0, [M.town, M.town3, M.town2][i % 3], i % 3 ? M.roof : null); b.box(M.steelDark, .4, 9, .4, 20, 0, 6); for (const a of [0, 1.57, 3.14, 4.71]) b.add(new T.CylinderGeometry(.9, .25, 1.4, 14).rotateX(Math.PI / 2), M.yellow, 20 + Math.sin(a) * .9, 8.6, 6 + Math.cos(a) * .9, a); b.flush(); put(sign('大光社區', { w: 9, h: 2.6 }), 8, 0, 12, 0, g); }
+
+  // ── 後壁湖漁港 ──
+  { const [g, b] = zone(-74, 142, 'houbihu', 0); const r = (x, z) => b.add(new T.DodecahedronGeometry(1.7, 0), M.rock, x, .3, z, x + z); for (let i = 0; i < 22; i++) { r(18 + i * 1.6, -10 + Math.sin(i * .16) * 4); r(18 + i * 1.3, 31 - i * .5); } b.box(M.concrete, 26, 2.4, 3, 0, -.6, 21); b.box(M.concrete, 3, 2.4, 26, -10, -.6, 8); b.box(M.hall, 18, 6, 8, -20, 1.6, 20); b.box(M.roofBlue, 19, .5, 9, -20, 7.6, 20); b.cyl(M.white, .8, 1.1, 7, 52, 1, -8, 14); b.cyl(M.green, 1, 1, 1.2, 52, 8, -8, 14); b.flush(); for (let i = 0; i < 6; i++) { const o = put(build.boat([M.white, M.blue, M.white][i % 3]), -4 + i * 5, 0, 15.5 - (i % 2), 3.14, g); upd.push((dt, t) => { o.position.y = Math.sin(t + i) * .18 - .2; o.rotation.z = Math.sin(t * .8 + i) * .05; }); } put(sign('後壁湖漁港', { w: 11, h: 2.8 }), -22, 1.6, 27, 0, g); }
+
+  // ── 恆春機場與淹水情境 ──
+  const flood = new T.Mesh(new T.CircleGeometry(50, 40).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: '#7f9488', roughness: .06, metalness: .35, transparent: true, opacity: .8 })); flood.scale.set(.66, 1, 1.12); flood.position.set(-166, 1.4, 122); flood.visible = false; root.add(flood);
+  { const [g, b] = zone(-166, 122, 'airport'); b.box(M.asphalt, 9, .14, 84, -4, 0, 0); for (let i = 0; i < 11; i++) b.box(M.line, .35, .05, 4, -4, .13, -36 + i * 7.2); for (const s of [-1, 1]) for (let i = 0; i < 5; i++) b.box(M.line, .8, .05, 4.4, -7 + i * 1.5, .13, s * 39); b.box(M.asphalt, 12, .12, 16, 6, 0, -8); b.box(M.town, 7, 5, 16, 15, 0, -8); b.box(M.roofBlue, 9, .6, 18, 14.5, 5, -8); b.box(M.white, 3, 10, 3, 16, 0, 4); b.box(M.glassDark, 4, 2, 4, 16, 10, 4); b.box(M.white, 4.4, .4, 4.4, 16, 12, 4); b.cyl(M.steel, .1, .1, 5, 4, 0, 24, 6); b.add(new T.ConeGeometry(.6, 2.6, 12, 1, true), M.orange, 5.3, 5, 24, 0, 0, 1.4); b.flush(); put(sign('恆春機場', { w: 10, h: 2.8, sub: '原規劃防護站・位於淹水潛勢區' }), 14, 0, 15, .5, g); }
+
+  // ── 備用防護站（台 26 線旁停車場）──
+  const station = new T.Group(); { const [g, b] = zone(-104, -112, 'station'); b.box(M.asphalt, 38, .14, 30, 0, 0, 0); b.box(M.town2, 12, 5, 7, -12, 0, -13); b.box(M.red, 12.4, 1.4, 7.4, -12, 4, -13); for (let i = 0; i < 8; i++) b.box(M.line, .2, .04, 5, -16 + i * 4.6, .15, 10); b.flush(); g.add(station); const s = new Batch(station); for (let i = 0; i < 3; i++) { const x = -10 + i * 9; s.gable(M.tent, 7.4, 2, 7, x, 3.4, 0); for (const [a, c] of [[-3.5, -3.3], [3.5, -3.3], [-3.5, 3.3], [3.5, 3.3]]) s.box(M.steel, .15, 3.4, .15, x + a, 0, c); s.box([M.blue, M.yellow, M.green][i], 7.5, .5, .1, x, 3, 3.5); }
+    for (const z of [6.4, 10]) { s.box(M.yellow, .5, 4.4, .5, 13.5, .1, z); } s.box(M.yellow, .5, .5, 4.1, 13.5, 4.4, 8.2); s.box(M.steel, .3, 4.4, .3, 5, .1, 6); s.box(M.steel, .3, 4.4, .3, 5, .1, 11.2); s.box(M.steel, .3, .3, 5.5, 5, 4.4, 8.6); s.box(M.wood, 2.4, 1, 1, -10, .1, 1); s.box(M.wood, 2.4, 1, 1, -1, .1, 1); for (let i = 0; i < 6; i++) s.add(new T.ConeGeometry(.4, 1, 10), M.orange, -14 + i * 5.4, .6, 5.4); s.flush(); put(sign('備用防護站', { w: 12, h: 3, sub: '人員・車輛輻射偵檢與除污', bg: '#e2622a' }), -4, 0, 14, .1, station);
+    const wash = new Flow(station, [[5, 4.4, 6.4], [5.4, 2.4, 7.8], [4.6, 1, 9.2], [5, .2, 10.6]], { n: 22, color: '#d6f4ff', r: .12, speed: .9, glow: .5 }); upd.push(dt => { if (station.visible) wash.update(dt); }); }
+
+  // ── 枋寮（實際位於恆春以北約 45 公里，圖中壓縮呈現）──
+  { const [g, b] = zone(-76, -400, 'fangliao'); b.box(M.brick, 9, 1, 46, -22, 0, 0); b.box(M.town, 8, 5, 17, -13, 0, 4); b.gable(M.roof, 9.4, 2.6, 18.4, -13, 5, 4); b.box(M.rock, 6, .3, 96, -30, 0, 0); for (const s of [-.75, .75]) b.box(M.steelDark, .14, .16, 96, -30 + s, .3, 0); for (let i = 0; i < 40; i++) b.box(M.wood, 2.6, .1, .4, -30, .28, -46 + i * 2.4); for (let i = 0; i < 5; i++) b.box(M.steel, .25, 4.4, .25, -22, 1, -18 + i * 9); b.box(M.roofBlue, 7, .3, 44, -22, 5.4, 0);
+    b.box(M.facade, 30, 10, 8, 28, 0, -14); b.box(M.facade, 8, 10, 20, 39, 0, 0); b.box(M.lead, 22, .1, 14, 22, 0, 4); b.box(M.town3, 9, 15, 8, 28, 0, 20); for (let i = 0; i < 8; i++) house(b, -2 + (i % 2) * 9, -28 + Math.floor(i / 2) * 14, 5, 5, 1 + i % 3, 0, [M.town, M.town2][i % 2], i % 3 ? null : M.roof); b.flush(); put(sign('枋寮車站', { w: 10, h: 2.8, sub: '實際距離約 45 公里（圖中壓縮）', bg: '#1d4f91' }), -13, 0, 17, 0, g); put(sign('枋寮高中　收容所', { w: 13, h: 2.6 }), 24, 0, 13, 0, g); }
+
+  // ── 能源轉型示範區（示意，非實際設施）──
+  const bars = {}; { const [g, b] = zone(138, -122, 'energy'); for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) { const x = -42 + i * 7.6, z = -26 + j * 7; b.box(M.solar, 6.8, .16, 4, x, 1.9, z, 0, .32); b.box(M.steel, .2, 1.9, .2, x - 2.6, 0, z); b.box(M.steel, .2, 1.9, .2, x + 2.6, 0, z); }
+    for (let i = 0; i < 6; i++) { b.box(M.white, 3, 3.2, 7.6, 14 + (i % 3) * 5.4, .3, -22 + Math.floor(i / 3) * 11); b.box(M.green, 3.05, .4, 7.65, 14 + (i % 3) * 5.4, 2.6, -22 + Math.floor(i / 3) * 11); } b.box(M.brick, 20, .2, 22, 20, .02, -16); b.box(M.steelDark, 4, 3, 3, 33, 0, -16);
+    // 3D 發電占比長條
+    b.cyl(M.concrete, 21, 21.6, 1, 0, 0, 16, 60); b.flush();
+    const defs = [['coal', '燃煤', '#a5512a'], ['gas', '燃氣', '#2a78d6'], ['re', '再生能源', '#1a9a5c'], ['nuke', '核能', '#8a5fd0'], ['other', '其他', '#8b9296']];
+    defs.forEach(([k, n, c], i) => { const x = -14 + i * 7, m = mesh(new T.CylinderGeometry(2.3, 2.3, 1, 28).translate(0, .5, 0), new T.MeshStandardMaterial({ color: c, roughness: .45, emissive: c, emissiveIntensity: .18 }), x, 1, 14, g), tex = canvasTex(256, 128, () => { }), sp = new T.Sprite(new T.SpriteMaterial({ map: tex, depthTest: true })); sp.scale.set(6.6, 3.3, 1); g.add(sp); bars[k] = { m, sp, tex, n, c, x, v: .01 }; });
+    for (const [x, z, h] of [[-44, 24, 30], [42, 22, 32], [40, -40, 32]]) { const t = put(makeTurbine(h), x, 0, z, .5, g); upd.push(dt => { t.userData.rotor.rotation.z += dt * 1.2 * ctx.wind.speed / 7; }); }
+    put(sign('能源轉型示範區', { w: 15, h: 3, sub: '教學示意，非實際設施' }), 0, 0, 38, 0, g); const f = new Flow(g, [[-18, 1, -6], [0, 1.2, -8], [14, 1.4, -10], [30, 1.6, -14], [33, 3, -16]], { n: 20, color: '#ffe15a', r: .28, speed: .12 }); upd.push(dt => f.update(dt)); }
+  const setBars = mix => { for (const [k, b] of Object.entries(bars)) { const v = mix[k] ?? 0; window.gsap.to(b, { v, duration: 1.2, onUpdate() { const h = Math.max(.12, b.v * .42); b.m.scale.y = h; b.sp.position.set(b.x, h + 3.2, 14); const { g, c } = b.tex.userData; g.clearRect(0, 0, 256, 128); g.fillStyle = 'rgba(10,38,46,.88)'; g.beginPath(); g.roundRect(6, 6, 244, 116, 18); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '700 58px "Microsoft JhengHei","PingFang TC",sans-serif'; g.fillText(b.v.toFixed(1) + '%', 128, 62); g.font = '32px "Microsoft JhengHei","PingFang TC",sans-serif'; g.fillText(b.n, 128, 104); b.tex.needsUpdate = true; } }); } };
+
+  // ── 深層地質處置概念模型（刻意置於海上，避免被誤認為候選場址）──
+  { const g = new T.Group(); g.position.set(30, 12, 178); root.add(g); const b = new Batch(g), lay = [['#7d9b57', 1.2], ['#b89b6a', 3], ['#9a8a78', 5], ['#7f7c80', 9]].map(([c, h]) => [new T.MeshStandardMaterial({ color: c, roughness: 1 }), h]); let y = 14;
+    for (const [m, h] of lay) { y -= h; b.box(m, 40, h, 15, 0, y, -5); } b.box(M.steelDark, 41, .5, 26, 0, -4.8, 0); b.box(M.hall, 7, 3.4, 5, -12, 14, -4); b.box(M.steel, .5, 7, .5, -4, 14, -4); b.box(M.steel, 3, .4, .4, -4, 21, -4);
+    b.cyl(M.concrete, .9, .9, 16, -4, -1.6, 3.2, 18); b.add(new T.CylinderGeometry(1.3, 1.3, 34, 18).rotateZ(Math.PI / 2), M.concreteDark, 0, -1.6, 3.4); for (let i = 0; i < 7; i++) { b.add(new T.CylinderGeometry(1.5, 1.5, 2.6, 18), new T.MeshStandardMaterial({ color: '#c9b48c', roughness: 1 }), -15 + i * 5, -2.4, 5.2); b.add(new T.CylinderGeometry(.9, .9, 3, 18), M.copper, -15 + i * 5, -2, 6.1); } b.flush(); put(sign('深層地質處置　概念模型', { w: 22, h: 3.2, sub: '並非任何場址・候選場址尚未選定', post: 0, bg: '#5a4a86' }), 6, 15, -1, 0, g); pick(g, { type: 'poi', id: 'repository' }); upd.push((dt, t) => { g.position.y = 12 + Math.sin(t * .5) * .5; }); }
+
+  // ── 墾丁方向與燈塔 ──
+  { const y = H(418, 236); const b = new Batch(root); b.cyl(M.white, 1.8, 2.4, 14, 418, y, 236, 20); b.cyl(M.black, 2.2, 2.2, .6, 418, y + 14, 236, 20); b.cyl(M.white, 1.4, 1.4, 2.4, 418, y + 14.6, 236, 16); b.cyl(M.black, .2, 1.9, 1.6, 418, y + 17, 236, 16); for (let i = 0; i < 14; i++) { const x = 296 + i * 6.4, z = 60 + i * 9; const yy = H(x, z); if (yy > 1.4) b.box([M.town, M.town2, M.town3][i % 3], 6, 3 + (i % 4) * 3, 6, x + 9, yy, z - 4); } b.flush(); const l = mesh(new T.SphereGeometry(1, 12, 8), lamp('#ffe9a8', 1), 418, y + 15.8, 236, root); nightMats.push([l.material, 6, 1]); }
+
+  // 輻射監測站
+  const monitors = [[-54, 52], [-96, 114], [118, 12], [-34, -176], [-56, 172], [286, 60]].map(([x, z]) => { const y = H(x, z), g = put(new T.Group(), x, y, z); cyl(M.white, .12, .16, 4, 0, 2, 0, g, 8); mesh(new T.SphereGeometry(.5, 14, 10), M.white, 0, 4.2, 0, g); box(M.green, .8, 1.2, .5, 0, 1.6, .3, g); const l = mesh(new T.SphereGeometry(.28, 10, 8), lamp('#48e08c', 2.5), 0, 4.95, 0, g); pick(g, { type: 'poi', id: 'monitor' }); return l; });
+  return { root, upd, flood, station, setBars, beach, monitors };
+}

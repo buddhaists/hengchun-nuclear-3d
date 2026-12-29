@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>飛閱（屏東縣）核三廠 3D 地景地圖</title>
+<meta name="description" content="以 3D 飛閱恆春半島，認識核三廠停機後的用過核燃料管理、核安演習應變，以及臺灣能源轉型的多元觀點。">
+<meta name="theme-color" content="#00694b">
+<meta property="og:title" content="飛閱（屏東縣）核三廠 3D 地景地圖：能源與核安的轉型路口">
+<meta property="og:description" content="互動 3D 教學網站：用過核燃料、核安演習、能源轉型。">
+<meta property="og:image" content="icons/icon-512.png">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="飛閱核三廠">
+<link rel="stylesheet" href="css/style.css">
+<link rel="modulepreload" href="vendor/three.bundle.js">
+</head>
+<body class="intro">
+<canvas id="scene" aria-label="恆春半島與核三廠 3D 地景，可拖曳旋轉、滾輪或雙指縮放"></canvas>
+<div id="labels"></div>
+
+<header class="sign">
+  <span class="shield" aria-hidden="true"><small>省道</small>26</span>
+  <div><h1>飛閱核三廠<span> 3D 地景地圖</span></h1><p>能源與核安的轉型路口</p></div>
+</header>
+
+<div class="mode seg" role="group" aria-label="瀏覽模式">
+  <button id="m-tour">自動導覽</button><button id="m-free" class="on">手動探索</button>
+</div>
+
+<nav class="tools" aria-label="工具"></nav>
+<nav class="views" aria-label="快速視角"></nav>
+<nav class="dock" aria-label="儀表板"></nav>
+
+<aside class="panel" id="panel" hidden aria-labelledby="panel-t">
+  <header><h2 id="panel-t"></h2><button class="x" id="panel-x" aria-label="關閉面板">✕</button></header>
+  <div class="panel-b" id="panel-b"></div>
+</aside>
+
+<section class="card" id="card" hidden aria-live="polite"></section>
+
+<section class="player" id="player" aria-label="語音導覽">
+  <div class="cap" id="cap" aria-live="off"></div>
+  <div class="route" id="route"></div>
+  <div class="ctl">
+    <button id="t-prev" aria-label="上一句"></button><button id="t-play" class="big" aria-label="播放"></button><button id="t-next" aria-label="下一句"></button>
+    <label class="pick"><span class="vh">選擇章節</span><select id="t-ch"></select></label>
+    <label class="pick s"><span class="vh">語速</span><select id="t-rate"><option value=".75">0.75 倍</option><option value="1" selected>1 倍</option><option value="1.25">1.25 倍</option><option value="1.5">1.5 倍</option></select></label>
+    <button id="t-cc" class="txt on" aria-pressed="true">字幕</button><button id="t-voice" class="txt on" aria-pressed="true">語音</button>
+    <label class="pick v"><span class="vh">選擇語音</span><select id="t-vs"></select></label>
+  </div>
+</section>
+
+<div class="toast" id="toast" role="status"></div>
+
+<section class="gate" id="gate">
+  <div class="gate-sign">
+    <span class="shield" aria-hidden="true"><small>省道</small>26</span>
+    <h2>飛閱核三廠</h2>
+    <p class="sub">能源與核安的轉型路口</p>
+    <p>從恆春半島上空出發，看看停機之後的核燃料、演習中的應變，還有臺灣的能源選擇。</p>
+    <div class="go"><button class="primary" id="g-tour" disabled>載入地景中…</button><button class="line" id="g-free" disabled>自己探索</button></div>
+    <p class="fine">導覽約 15 分鐘，會播放中文語音。本站為教學示意模型，並非即時監測或實際廠區配置；遇到真實警報，請以政府公告為準。</p>
+  </div>
+</section>
+
+<dialog id="help">
+  <button class="x" aria-label="關閉">✕</button>
+  <h2>操作說明</h2>
+  <table class="tb"><tbody>
+    <tr><th>旋轉</th><td>滑鼠拖曳／單指滑動</td></tr><tr><th>縮放</th><td>滾輪／雙指開合</td></tr><tr><th>平移</th><td>右鍵拖曳／雙指移動</td></tr>
+    <tr><th>點選</th><td>人物、建築、車輛和路牌都可以點</td></tr><tr><th>鍵盤</th><td>空白鍵播放或暫停，左右鍵換句，1 到 5 切換視角，Esc 關閉面板</td></tr></tbody></table>
+  <h2>資料來源</h2><p>資料查證至 2026 年 12 月。時事會變動，教學前請再確認最新公告。</p><ul id="src"></ul>
+</dialog>
+
+<noscript>本網站需要啟用 JavaScript 與 WebGL。</noscript>
+<script src="vendor/gsap.min.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
